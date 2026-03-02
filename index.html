@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1a2e">
+<title>영단어 퍼즐 마스터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1933;
+    --card: #22213a;
+    --accent1: #ff6b6b;
+    --accent2: #ffd93d;
+    --accent3: #6bcb77;
+    --accent4: #4d96ff;
+    --text: #fffffe;
+    --subtext: #a7a9be;
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── Screens ── */
+  .screen { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+  .screen.active { display: flex; }
+
+  /* ── Home Screen ── */
+  #homeScreen {
+    background: linear-gradient(160deg, #0f0e17 0%, #1a1933 60%, #0f0e17 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .stars {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 70%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 80%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 60%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(2px 2px at 35% 15%, rgba(255,220,100,0.7) 0%, transparent 100%),
+      radial-gradient(2px 2px at 65% 85%, rgba(100,180,255,0.7) 0%, transparent 100%);
+  }
+  .home-content {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px; position: relative; z-index: 1;
+    gap: 20px;
+  }
+  .app-mascot {
+    font-size: 72px;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 8px 24px rgba(255,107,107,0.4));
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  .app-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 28px; font-weight: 400;
+    background: linear-gradient(135deg, var(--accent2), var(--accent1));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-align: center; line-height: 1.2;
+  }
+  .app-subtitle { color: var(--subtext); font-size: 13px; text-align: center; }
+  .streak-badge {
+    background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+    border-radius: 50px; padding: 8px 20px;
+    font-size: 13px; font-weight: 700; color: #1a1a2e;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .home-stats {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; width: 100%;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: 16px; padding: 16px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+  .stat-num { font-family: 'Fredoka One'; font-size: 32px; }
+  .stat-label { color: var(--subtext); font-size: 11px; margin-top: 2px; }
+  .btn-start {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent1), #ff8e53);
+    border: none; border-radius: 18px; padding: 18px;
+    font-family: 'Jua'; font-size: 20px; color: #fff;
+    cursor: pointer; position: relative; overflow: hidden;
+    box-shadow: 0 8px 32px rgba(255,107,107,0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-start:active { transform: scale(0.97); box-shadow: 0 4px 16px rgba(255,107,107,0.3); }
+  .home-nav {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; width: 100%; padding: 0 24px 24px;
+  }
+  .nav-btn {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 14px 10px;
+    font-family: 'Jua'; font-size: 14px; color: var(--text);
+    cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .nav-btn:active { transform: scale(0.96); background: var(--surface); }
+  .nav-btn span:first-child { font-size: 24px; }
+
+  /* ── API Key Screen ── */
+  #apiScreen {
+    background: var(--bg);
+    align-items: center; justify-content: center;
+    padding: 32px 24px; gap: 20px;
+  }
+  .api-icon { font-size: 56px; }
+  .api-title { font-family: 'Fredoka One'; font-size: 24px; color: var(--accent2); text-align: center; }
+  .api-desc { color: var(--subtext); font-size: 13px; text-align: center; line-height: 1.7; }
+  .api-input {
+    width: 100%; background: var(--card);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 14px 16px;
+    font-size: 14px; color: var(--text);
+    font-family: monospace; outline: none;
+    transition: border-color 0.2s;
+  }
+  .api-input:focus { border-color: var(--accent4); }
+  .btn-save {
+    width: 100%; background: linear-gradient(135deg, var(--accent4), #7b5ef8);
+    border: none; border-radius: 14px; padding: 16px;
+    font-family: 'Jua'; font-size: 18px; color: #fff;
+    cursor: pointer; transition: transform 0.15s;
+  }
+  .btn-save:active { transform: scale(0.97); }
+  .api-link { color: var(--accent4); font-size: 13px; text-decoration: none; }
+
+  /* ── Loading Screen ── */
+  #loadingScreen {
+    align-items: center; justify-content: center;
+    gap: 24px; padding: 32px;
+    background: radial-gradient(ellipse at center, #1a1933, #0f0e17);
+  }
+  .loading-emoji { font-size: 64px; animation: spin 2s linear infinite; }
+  @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+  .loading-title { font-family: 'Fredoka One'; font-size: 22px; color: var(--accent2); text-align: center; }
+  .loading-sub { color: var(--subtext); font-size: 14px; text-align: center; }
+  .loading-dots span { animation: blink 1.4s infinite; display: inline-block; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+
+  /* ── Quiz Screen ── */
+  #quizScreen { background: var(--bg); }
+  .quiz-header {
+    background: var(--surface);
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .quiz-header-top {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 10px;
+  }
+  .part-badge {
+    background: linear-gradient(135deg, var(--accent4), #7b5ef8);
+    border-radius: 20px; padding: 4px 14px;
+    font-family: 'Fredoka One'; font-size: 14px;
+  }
+  .quiz-progress-text { font-size: 12px; color: var(--subtext); }
+  .progress-bar {
+    height: 6px; background: rgba(255,255,255,0.1);
+    border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent4), var(--accent1));
+    transition: width 0.4s ease;
+  }
+  .quiz-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .part-title-card {
+    background: var(--card); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 16px;
+    border-left: 4px solid var(--accent2);
+  }
+  .part-name { font-family: 'Fredoka One'; font-size: 16px; color: var(--accent2); }
+  .part-instruction { font-size: 12px; color: var(--subtext); margin-top: 4px; line-height: 1.5; }
+
+  .q-card {
+    background: var(--card); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 12px;
+    border: 1.5px solid rgba(255,255,255,0.06);
+    transition: border-color 0.2s;
+  }
+  .q-card.answered { border-color: rgba(107,203,119,0.4); }
+  .q-num { font-size: 11px; color: var(--subtext); margin-bottom: 8px; }
+  .q-word {
+    font-family: 'Fredoka One'; font-size: 28px;
+    color: var(--accent2); margin-bottom: 4px;
+    letter-spacing: 2px;
+  }
+  .q-hint { font-size: 13px; color: var(--subtext); margin-bottom: 14px; }
+  .q-input {
+    width: 100%; background: rgba(255,255,255,0.07);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 12px; padding: 12px 14px;
+    font-size: 16px; color: var(--text);
+    font-family: 'Fredoka One'; letter-spacing: 2px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .q-input:focus { border-color: var(--accent4); }
+  .q-input.correct { border-color: var(--accent3); background: rgba(107,203,119,0.1); }
+  .q-input.wrong { border-color: var(--accent1); background: rgba(255,107,107,0.1); }
+
+  /* Part 3 matching */
+  .matching-container { display: flex; gap: 12px; align-items: flex-start; }
+  .matching-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .match-item {
+    background: rgba(255,255,255,0.07); border-radius: 10px;
+    padding: 10px 12px; font-size: 14px; font-family: 'Fredoka One';
+    cursor: pointer; transition: all 0.2s; text-align: center;
+    border: 2px solid transparent;
+    color: var(--text);
+  }
+  .match-item.selected { border-color: var(--accent4); background: rgba(77,150,255,0.15); }
+  .match-item.matched-a { border-color: var(--accent3); background: rgba(107,203,119,0.15); color: var(--accent3); }
+  .match-item.matched-b { border-color: var(--accent3); background: rgba(107,203,119,0.15); color: var(--accent3); }
+  .match-dots { display: flex; flex-direction: column; gap: 8px; justify-content: center; padding-top: 2px; }
+  .match-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); margin: auto; }
+
+  /* Part 4 fill blank */
+  .blank-template {
+    font-family: 'Fredoka One'; font-size: 24px;
+    color: var(--accent4); letter-spacing: 3px; margin-bottom: 14px;
+  }
+
+  .quiz-footer {
+    padding: 12px 16px;
+    background: var(--surface);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .footer-btns { display: flex; gap: 10px; }
+  .btn-prev {
+    flex: 0 0 auto;
+    background: var(--card); border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 14px 20px;
+    font-family: 'Jua'; font-size: 16px; color: var(--text);
+    cursor: pointer; transition: transform 0.1s;
+  }
+  .btn-prev:active { transform: scale(0.96); }
+  .btn-next {
+    flex: 1;
+    background: linear-gradient(135deg, var(--accent4), #7b5ef8);
+    border: none; border-radius: 14px; padding: 14px;
+    font-family: 'Jua'; font-size: 18px; color: #fff;
+    cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 6px 20px rgba(77,150,255,0.35);
+  }
+  .btn-next:active { transform: scale(0.97); }
+  .btn-submit {
+    flex: 1;
+    background: linear-gradient(135deg, var(--accent3), #38b88e);
+    border: none; border-radius: 14px; padding: 14px;
+    font-family: 'Jua'; font-size: 18px; color: #fff;
+    cursor: pointer; transition: transform 0.15s;
+    box-shadow: 0 6px 20px rgba(107,203,119,0.35);
+  }
+  .btn-submit:active { transform: scale(0.97); }
+
+  /* ── Result Screen ── */
+  #resultScreen { background: var(--bg); overflow-y: auto; }
+  .result-hero {
+    background: linear-gradient(160deg, var(--surface), var(--bg));
+    padding: 40px 24px 32px; text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .result-emoji { font-size: 72px; display: block; margin-bottom: 12px; animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes pop { 0%{transform:scale(0)} 100%{transform:scale(1)} }
+  .result-grade { font-family: 'Fredoka One'; font-size: 22px; color: var(--accent2); margin-bottom: 8px; }
+  .result-score-big { font-family: 'Fredoka One'; font-size: 72px; line-height: 1; }
+  .result-score-sub { color: var(--subtext); font-size: 14px; margin-top: 4px; }
+  .result-body { padding: 20px 16px; display: flex; flex-direction: column; gap: 16px; }
+  .result-section-title {
+    font-family: 'Fredoka One'; font-size: 16px;
+    color: var(--subtext); margin-bottom: 8px;
+  }
+  .wrong-item {
+    background: var(--card); border-radius: 14px;
+    padding: 14px 16px; display: flex; align-items: center;
+    gap: 12px; border-left: 3px solid var(--accent1);
+  }
+  .wrong-emoji { font-size: 24px; }
+  .wrong-word { font-family: 'Fredoka One'; font-size: 18px; color: var(--accent1); }
+  .wrong-hint { font-size: 12px; color: var(--subtext); }
+  .correct-answer { font-size: 13px; color: var(--accent3); font-weight: 700; }
+  .btn-share {
+    width: 100%;
+    background: linear-gradient(135deg, #25d366, #128c7e);
+    border: none; border-radius: 16px; padding: 16px;
+    font-family: 'Jua'; font-size: 18px; color: #fff;
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; gap: 8px;
+    box-shadow: 0 6px 20px rgba(37,211,102,0.3);
+    transition: transform 0.15s;
+  }
+  .btn-share:active { transform: scale(0.97); }
+  .btn-home {
+    width: 100%;
+    background: var(--card); border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 16px; padding: 16px;
+    font-family: 'Jua'; font-size: 18px; color: var(--text);
+    cursor: pointer; transition: transform 0.15s;
+  }
+  .btn-home:active { transform: scale(0.97); }
+
+  /* ── Wrong Notes Screen ── */
+  #wrongScreen {
+    background: var(--bg); flex-direction: column;
+  }
+  .screen-header {
+    background: var(--surface); padding: 20px 20px 16px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .back-btn {
+    background: none; border: none; color: var(--text);
+    font-size: 22px; cursor: pointer; padding: 4px;
+  }
+  .screen-title { font-family: 'Fredoka One'; font-size: 20px; }
+  .screen-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--subtext); }
+  .empty-state .emoji { font-size: 56px; display: block; margin-bottom: 12px; }
+  .wrong-card {
+    background: var(--card); border-radius: 16px;
+    padding: 16px 18px; margin-bottom: 10px;
+    border: 1.5px solid rgba(255,107,107,0.2);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .wrong-card-word { font-family: 'Fredoka One'; font-size: 22px; color: var(--accent1); }
+  .wrong-card-hint { font-size: 13px; color: var(--subtext); }
+  .wrong-card-ans { font-size: 13px; color: var(--accent3); font-weight: 700; text-align: right; }
+  .clear-btn {
+    width: 100%; background: rgba(255,107,107,0.15);
+    border: 1.5px solid var(--accent1); border-radius: 14px;
+    padding: 14px; font-family: 'Jua'; font-size: 16px;
+    color: var(--accent1); cursor: pointer; margin-top: 8px;
+    transition: background 0.15s;
+  }
+  .clear-btn:active { background: rgba(255,107,107,0.25); }
+
+  /* ── Stats Screen ── */
+  #statsScreen { background: var(--bg); flex-direction: column; }
+  .stats-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .stats-card {
+    background: var(--card); border-radius: 18px;
+    padding: 20px; border: 1px solid rgba(255,255,255,0.06);
+  }
+  .stats-card-title { font-family: 'Fredoka One'; font-size: 14px; color: var(--subtext); margin-bottom: 14px; }
+  .big-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .big-stat { text-align: center; }
+  .big-stat-num { font-family: 'Fredoka One'; font-size: 36px; }
+  .big-stat-label { font-size: 11px; color: var(--subtext); }
+  .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 100px; }
+  .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .chart-bar {
+    width: 100%; border-radius: 6px 6px 0 0;
+    background: linear-gradient(to top, var(--accent4), var(--accent1));
+    transition: height 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    min-height: 4px;
+  }
+  .chart-label { font-size: 9px; color: var(--subtext); }
+  .chart-score { font-size: 10px; color: var(--text); font-weight: 700; }
+  .history-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .history-date { font-size: 13px; color: var(--subtext); }
+  .history-score { font-family: 'Fredoka One'; font-size: 20px; }
+
+  /* ── Settings Screen ── */
+  #settingsScreen { background: var(--bg); flex-direction: column; }
+  .settings-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .setting-item {
+    background: var(--card); border-radius: 16px;
+    padding: 16px 18px; display: flex;
+    justify-content: space-between; align-items: center;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .setting-label { font-size: 15px; }
+  .setting-sub { font-size: 12px; color: var(--subtext); margin-top: 2px; }
+  .setting-value { font-family: 'Fredoka One'; font-size: 16px; color: var(--accent4); }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--card); border-radius: 12px; padding: 10px 20px;
+    font-size: 13px; color: var(--text); z-index: 999;
+    opacity: 0; transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.1);
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<!-- ══ HOME SCREEN ══ -->
+<div id="homeScreen" class="screen active">
+  <div class="stars"></div>
+  <div class="home-content">
+    <div class="app-mascot">🦉</div>
+    <div class="app-title">영단어 퍼즐<br>마스터</div>
+    <div class="app-subtitle">매일 AI가 새로운 문제를 출제해요!</div>
+    <div class="streak-badge" id="streakBadge">🔥 <span id="streakNum">0</span>일 연속 도전 중!</div>
+    <div class="home-stats">
+      <div class="stat-card">
+        <div class="stat-num" id="statTotal" style="color:var(--accent4)">0</div>
+        <div class="stat-label">총 풀이 횟수</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statAvg" style="color:var(--accent3)">-</div>
+        <div class="stat-label">평균 점수</div>
+      </div>
+    </div>
+    <button class="btn-start" onclick="startQuiz()">오늘의 문제 풀기 🚀</button>
+  </div>
+  <div class="home-nav">
+    <button class="nav-btn" onclick="showScreen('wrongScreen'); renderWrongNotes()">
+      <span>📝</span><span>오답노트</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('statsScreen'); renderStats()">
+      <span>📊</span><span>통계</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('settingsScreen')">
+      <span>⚙️</span><span>설정</span>
+    </button>
+    <button class="nav-btn" onclick="shareApp()">
+      <span>💌</span><span>공유하기</span>
+    </button>
+  </div>
+</div>
+
+<!-- ══ API KEY SCREEN ══ -->
+<div id="apiScreen" class="screen">
+  <div class="api-icon">🔑</div>
+  <div class="api-title">Gemini API 키 입력</div>
+  <div class="api-desc">
+    Google AI Studio에서 무료 API 키를 발급받아<br>아래에 입력해 주세요.<br><br>
+    한 번만 입력하면 저장됩니다!
+  </div>
+  <a href="https://aistudio.google.com/app/apikey" target="_blank" class="api-link">
+    👉 API 키 발급받기 (무료)
+  </a>
+  <input class="api-input" id="apiKeyInput" type="text" placeholder="AIza..." autocomplete="off">
+  <button class="btn-save" onclick="saveApiKey()">저장하고 시작하기 ✓</button>
+</div>
+
+<!-- ══ LOADING SCREEN ══ -->
+<div id="loadingScreen" class="screen">
+  <div class="loading-emoji">🤖</div>
+  <div class="loading-title">AI가 문제를 만들고 있어요!</div>
+  <div class="loading-sub">
+    잠깐만요<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>
+  </div>
+</div>
+
+<!-- ══ QUIZ SCREEN ══ -->
+<div id="quizScreen" class="screen">
+  <div class="quiz-header">
+    <div class="quiz-header-top">
+      <div class="part-badge" id="partBadge">PART 1</div>
+      <div class="quiz-progress-text" id="progressText">1 / 4 파트</div>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:25%"></div>
+    </div>
+  </div>
+  <div class="quiz-body" id="quizBody"></div>
+  <div class="quiz-footer">
+    <div class="footer-btns">
+      <button class="btn-prev" id="prevBtn" onclick="prevPart()" style="display:none">◀</button>
+      <button class="btn-next" id="nextBtn" onclick="nextPart()">다음 파트 →</button>
+      <button class="btn-submit" id="submitBtn" onclick="submitQuiz()" style="display:none">채점하기 ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RESULT SCREEN ══ -->
+<div id="resultScreen" class="screen">
+  <div class="result-hero">
+    <span class="result-emoji" id="resultEmoji">🎉</span>
+    <div class="result-grade" id="resultGrade">잘했어요!</div>
+    <div class="result-score-big" id="resultScore" style="color:var(--accent2)">0</div>
+    <div class="result-score-sub">/ 100점</div>
+  </div>
+  <div class="result-body">
+    <div id="wrongSection"></div>
+    <button class="btn-share" onclick="shareResult()">
+      💌 부모님께 결과 공유하기
+    </button>
+    <button class="btn-home" onclick="goHome()">🏠 홈으로</button>
+  </div>
+</div>
+
+<!-- ══ WRONG NOTES SCREEN ══ -->
+<div id="wrongScreen" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
+    <div class="screen-title">📝 오답노트</div>
+  </div>
+  <div class="screen-body" id="wrongBody"></div>
+</div>
+
+<!-- ══ STATS SCREEN ══ -->
+<div id="statsScreen" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
+    <div class="screen-title">📊 학습 통계</div>
+  </div>
+  <div class="stats-body" id="statsBody"></div>
+</div>
+
+<!-- ══ SETTINGS SCREEN ══ -->
+<div id="settingsScreen" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
+    <div class="screen-title">⚙️ 설정</div>
+  </div>
+  <div class="settings-body">
+    <div class="setting-item">
+      <div>
+        <div class="setting-label">🔑 API 키</div>
+        <div class="setting-sub" id="apiKeyDisplay">미설정</div>
+      </div>
+      <button onclick="changeApiKey()" style="background:var(--accent4);border:none;border-radius:10px;padding:8px 14px;color:#fff;font-family:'Jua';cursor:pointer">변경</button>
+    </div>
+    <div class="setting-item">
+      <div>
+        <div class="setting-label">📚 총 풀이 횟수</div>
+        <div class="setting-sub">지금까지 풀어본 퀴즈</div>
+      </div>
+      <div class="setting-value" id="settingTotal">0회</div>
+    </div>
+    <div class="setting-item">
+      <div>
+        <div class="setting-label">🗑️ 데이터 초기화</div>
+        <div class="setting-sub">점수 기록과 오답노트 삭제</div>
+      </div>
+      <button onclick="clearAllData()" style="background:rgba(255,107,107,0.2);border:1px solid var(--accent1);border-radius:10px;padding:8px 14px;color:var(--accent1);font-family:'Jua';cursor:pointer">초기화</button>
+    </div>
+    <div class="setting-item">
+      <div>
+        <div class="setting-label">📱 홈화면에 추가하는 방법</div>
+        <div class="setting-sub">안드로이드: 크롬 메뉴 → "홈 화면에 추가"<br>아이폰: Safari → 공유 → "홈 화면에 추가"</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ STATE ══
+let quizData = [];
+let currentPart = 1;
+let userAnswers = {};  // {questionId: answer}
+let matchingState = { selected: null, pairs: {} }; // for part 3
+let lastScore = 0;
+let lastWrong = [];
+
+const PARTS = [
+  { num: 1, name: "PART 1 · 뒤죽박죽 글자 기차", instruction: "알파벳 순서를 올바르게 맞춰서 단어를 완성하세요." },
+  { num: 2, name: "PART 2 · 사라진 알파벳 찾기", instruction: "빈칸에 들어갈 알맞은 알파벳(a, e, i, o, u)을 채워 단어를 완성하세요." },
+  { num: 3, name: "PART 3 · 단어 짝꿍 선 긋기", instruction: "왼쪽 영단어와 오른쪽 한글 뜻을 짝지어 탭해보세요!" },
+  { num: 4, name: "PART 4 · 단어 박사님 도전", instruction: "힌트를 보고 빈칸을 채워 단어를 완성하세요." },
+];
+
+// ══ STORAGE ══
+function getData(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || null; } catch { return null; }
+}
+function setData(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+function getApiKey() { return localStorage.getItem('gemini_api_key') || ''; }
+function setApiKey(k) { localStorage.setItem('gemini_api_key', k); }
+function getHistory() { return getData('score_history') || []; }
+function saveScore(score) {
+  const h = getHistory();
+  h.push({ score, date: new Date().toISOString() });
+  setData('score_history', h);
+}
+function getWrongs() { return getData('wrong_notes') || []; }
+function saveWrong(q) {
+  const w = getWrongs();
+  if (!w.find(x => x.word === q.word)) w.push(q);
+  setData('wrong_notes', w);
+}
+function getStreak() { return getData('streak') || { count: 0, lastDate: '' }; }
+function updateStreak() {
+  const s = getStreak();
+  const today = new Date().toDateString();
+  if (s.lastDate === today) return;
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  s.count = s.lastDate === yesterday ? s.count + 1 : 1;
+  s.lastDate = today;
+  setData('streak', s);
+}
+
+// ══ SCREEN NAV ══
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══ HOME ══
+function updateHome() {
+  const h = getHistory();
+  const streak = getStreak();
+  document.getElementById('streakNum').textContent = streak.count;
+  document.getElementById('statTotal').textContent = h.length;
+  if (h.length) {
+    const avg = Math.round(h.reduce((a, b) => a + b.score, 0) / h.length);
+    document.getElementById('statAvg').textContent = avg + '점';
+  }
+  const key = getApiKey();
+  const disp = document.getElementById('apiKeyDisplay');
+  if (disp) disp.textContent = key ? key.slice(0, 8) + '...' : '미설정';
+  const st = document.getElementById('settingTotal');
+  if (st) st.textContent = h.length + '회';
+}
+
+// ══ API KEY ══
+function saveApiKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k.startsWith('AIza')) { showToast('API 키를 올바르게 입력해주세요'); return; }
+  setApiKey(k);
+  showToast('✅ 저장되었습니다!');
+  startQuiz();
+}
+function changeApiKey() {
+  document.getElementById('apiKeyInput').value = getApiKey();
+  showScreen('apiScreen');
+}
+
+// ══ START QUIZ ══
+async function startQuiz() {
+  const key = getApiKey();
+  if (!key) { showScreen('apiScreen'); return; }
+  showScreen('loadingScreen');
+  try {
+    quizData = await generateQuiz(key);
+    currentPart = 1;
+    userAnswers = {};
+    matchingState = { selected: null, pairs: {} };
+    renderQuiz();
+    showScreen('quizScreen');
+  } catch (e) {
+    showScreen('homeScreen');
+    showToast('❌ 오류: ' + (e.message || '다시 시도해주세요'));
+  }
+}
+
+// ══ GEMINI API ══
+async function generateQuiz(apiKey) {
+  const prompt = `초등학생을 위한 영단어 퀴즈 20문제를 만들어줘.
+반드시 아래 JSON 형식으로만 응답하고 다른 텍스트는 절대 없어야 해.
+
+{
+  "questions": [
+    {"id":1,"part":1,"type":"anagram","scrambled":"ealpp","word":"apple","hint":"사과"},
+    {"id":2,"part":1,"type":"anagram","scrambled":"tabc","word":"boat","hint":"배"},
+    {"id":3,"part":1,"type":"anagram","scrambled":"kboo","word":"book","hint":"책"},
+    {"id":4,"part":1,"type":"anagram","scrambled":"nreder","word":"render","hint":"나무"},
+    {"id":5,"part":1,"type":"anagram","scrambled":"tarhe","word":"earth","hint":"지구"},
+    {"id":6,"part":2,"type":"missing_vowel","template":"tr__","word":"tree","hint":"나무"},
+    {"id":7,"part":2,"type":"missing_vowel","template":"b_rd","word":"bird","hint":"새"},
+    {"id":8,"part":2,"type":"missing_vowel","template":"fr_g","word":"frog","hint":"개구리"},
+    {"id":9,"part":2,"type":"missing_vowel","template":"st_r","word":"star","hint":"별"},
+    {"id":10,"part":2,"type":"missing_vowel","template":"m__n","word":"moon","hint":"달"},
+    {"id":11,"part":3,"type":"matching","word":"school","hint":"학교"},
+    {"id":12,"part":3,"type":"matching","word":"family","hint":"가족"},
+    {"id":13,"part":3,"type":"matching","word":"friend","hint":"친구"},
+    {"id":14,"part":3,"type":"matching","word":"flower","hint":"꽃"},
+    {"id":15,"part":3,"type":"matching","word":"water","hint":"물"},
+    {"id":16,"part":4,"type":"fill_blank","template":"s_ _ _p","word":"sleep","hint":"잠, 수면"},
+    {"id":17,"part":4,"type":"fill_blank","template":"h_ _ _e","word":"horse","hint":"말"},
+    {"id":18,"part":4,"type":"fill_blank","template":"g_ _ _ _n","word":"garden","hint":"정원"},
+    {"id":19,"part":4,"type":"fill_blank","template":"_ _ _ _ ge","word":"orange","hint":"오렌지"},
+    {"id":20,"part":4,"type":"fill_blank","template":"_ _ t _ _ _ _ lay","word":"butterfly","hint":"나비"}
+  ]
+}
+
+규칙:
+- 초등 필수 영단어 사용, 중복 없이
+- part 1 (id 1-5): anagram - scrambled은 word의 철자를 섞은것
+- part 2 (id 6-10): missing_vowel - template은 모음 자리에 _
+- part 3 (id 11-15): matching - word와 hint만
+- part 4 (id 16-20): fill_blank - template은 일부 알파벳에 _
+- 위 예시처럼 정확히 20개, JSON만 반환`;
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.9 }
+      })
+    }
+  );
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'API 오류');
+  }
+  const data = await res.json();
+  const text = data.candidates[0].content.parts[0].text;
+  const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+  if (!parsed.questions || parsed.questions.length < 20) throw new Error('문제 생성 오류');
+  return parsed.questions;
+}
+
+// ══ RENDER QUIZ ══
+function renderQuiz() {
+  const part = PARTS[currentPart - 1];
+  const qs = quizData.filter(q => q.part === currentPart);
+  document.getElementById('partBadge').textContent = `PART ${currentPart}`;
+  document.getElementById('progressText').textContent = `${currentPart} / 4 파트`;
+  document.getElementById('progressFill').style.width = (currentPart / 4 * 100) + '%';
+  document.getElementById('prevBtn').style.display = currentPart > 1 ? '' : 'none';
+  document.getElementById('nextBtn').style.display = currentPart < 4 ? '' : 'none';
+  document.getElementById('submitBtn').style.display = currentPart === 4 ? '' : 'none';
+
+  let html = `<div class="part-title-card">
+    <div class="part-name">${part.name}</div>
+    <div class="part-instruction">${part.instruction}</div>
+  </div>`;
+
+  if (currentPart === 3) {
+    html += renderPart3(qs);
+  } else {
+    qs.forEach(q => {
+      html += renderQuestion(q);
+    });
+  }
+
+  document.getElementById('quizBody').innerHTML = html;
+  document.getElementById('quizBody').scrollTop = 0;
+
+  // bind inputs
+  if (currentPart !== 3) {
+    qs.forEach(q => {
+      const inp = document.getElementById('input_' + q.id);
+      if (inp) {
+        inp.value = userAnswers[q.id] || '';
+        inp.addEventListener('input', e => {
+          userAnswers[q.id] = e.target.value;
+          const card = document.getElementById('card_' + q.id);
+          if (card) card.classList.toggle('answered', !!e.target.value);
+        });
+      }
+    });
+  } else {
+    // bind matching
+    bindMatching(qs);
+  }
+}
+
+function renderQuestion(q) {
+  const saved = userAnswers[q.id] || '';
+  const isAnswered = !!saved;
+  if (q.type === 'anagram') {
+    return `<div class="q-card${isAnswered?' answered':''}" id="card_${q.id}">
+      <div class="q-num">문제 ${q.id}</div>
+      <div class="q-word">${q.scrambled.toUpperCase()}</div>
+      <div class="q-hint">${q.hint}</div>
+      <input class="q-input" id="input_${q.id}" type="text" placeholder="올바른 단어를 입력하세요" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>`;
+  }
+  if (q.type === 'missing_vowel') {
+    return `<div class="q-card${isAnswered?' answered':''}" id="card_${q.id}">
+      <div class="q-num">문제 ${q.id}</div>
+      <div class="q-word">${q.template.toUpperCase()}</div>
+      <div class="q-hint">${q.hint}</div>
+      <input class="q-input" id="input_${q.id}" type="text" placeholder="완성된 단어를 입력하세요" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>`;
+  }
+  if (q.type === 'fill_blank') {
+    return `<div class="q-card${isAnswered?' answered':''}" id="card_${q.id}">
+      <div class="q-num">문제 ${q.id}</div>
+      <div class="blank-template">${q.template.toUpperCase()}</div>
+      <div class="q-hint">힌트: ${q.hint}</div>
+      <input class="q-input" id="input_${q.id}" type="text" placeholder="완성된 단어를 입력하세요" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>`;
+  }
+  return '';
+}
+
+function renderPart3(qs) {
+  // Shuffle korean side
+  const shuffledHints = [...qs.map(q => ({ id: q.id, hint: q.hint }))].sort(() => Math.random() - 0.5);
+  
+  let leftCol = '', rightCol = '';
+  qs.forEach((q, i) => {
+    const isPaired = matchingState.pairs[q.id];
+    leftCol += `<div class="match-item${isPaired ? ' matched-a' : ''}" id="left_${q.id}" onclick="selectLeft(${q.id})">${q.word}</div>`;
+  });
+  shuffledHints.forEach((sh, i) => {
+    const isPaired = Object.values(matchingState.pairs).includes(sh.id);
+    rightCol += `<div class="match-item${isPaired ? ' matched-b' : ''}" id="right_${sh.id}" onclick="selectRight(${sh.id})">${sh.hint}</div>`;
+  });
+
+  // Store shuffled order for later binding
+  window._shuffledHints = shuffledHints;
+  window._part3qs = qs;
+
+  return `<div class="matching-container">
+    <div class="matching-col" id="leftCol">${leftCol}</div>
+    <div class="matching-col" id="rightCol">${rightCol}</div>
+  </div>`;
+}
+
+function bindMatching(qs) {
+  // already bound via onclick in HTML
+}
+
+function selectLeft(id) {
+  if (matchingState.pairs[id]) return; // already paired
+  if (matchingState.selected && matchingState.selected.side === 'left' && matchingState.selected.id === id) {
+    // deselect
+    document.getElementById('left_' + id)?.classList.remove('selected');
+    matchingState.selected = null;
+    return;
+  }
+  // deselect any previous left
+  if (matchingState.selected?.side === 'left') {
+    document.getElementById('left_' + matchingState.selected.id)?.classList.remove('selected');
+  }
+  matchingState.selected = { side: 'left', id };
+  document.getElementById('left_' + id)?.classList.add('selected');
+  tryMatch();
+}
+
+function selectRight(id) {
+  if (Object.values(matchingState.pairs).includes(id)) return;
+  if (matchingState.selected && matchingState.selected.side === 'right' && matchingState.selected.id === id) {
+    document.getElementById('right_' + id)?.classList.remove('selected');
+    matchingState.selected = null;
+    return;
+  }
+  if (matchingState.selected?.side === 'right') {
+    document.getElementById('right_' + matchingState.selected.id)?.classList.remove('selected');
+  }
+  matchingState.selected = { side: 'right', id };
+  document.getElementById('right_' + id)?.classList.add('selected');
+  tryMatch();
+}
+
+function tryMatch() {
+  const s = matchingState.selected;
+  if (!s) return;
+  // need both left and right selected — but we track one at a time
+  // Actually let's track pending differently
+  if (!matchingState._pending) {
+    matchingState._pending = s;
+    matchingState.selected = null;
+    return;
+  }
+  const a = matchingState._pending;
+  const b = s;
+  matchingState._pending = null;
+  matchingState.selected = null;
+
+  let leftId, rightId;
+  if (a.side === 'left' && b.side === 'right') { leftId = a.id; rightId = b.id; }
+  else if (a.side === 'right' && b.side === 'left') { leftId = b.id; rightId = a.id; }
+  else {
+    // same side - deselect first, re-select second
+    if (a.side === 'left') document.getElementById('left_' + a.id)?.classList.remove('selected');
+    else document.getElementById('right_' + a.id)?.classList.remove('selected');
+    matchingState._pending = b;
+    if (b.side === 'left') document.getElementById('left_' + b.id)?.classList.add('selected');
+    else document.getElementById('right_' + b.id)?.classList.add('selected');
+    return;
+  }
+
+  matchingState.pairs[leftId] = rightId;
+  userAnswers['match_' + leftId] = rightId;
+
+  const lEl = document.getElementById('left_' + leftId);
+  const rEl = document.getElementById('right_' + rightId);
+  if (lEl) { lEl.classList.remove('selected'); lEl.classList.add('matched-a'); }
+  if (rEl) { rEl.classList.remove('selected'); rEl.classList.add('matched-b'); }
+
+  const total = (window._part3qs || []).length;
+  if (Object.keys(matchingState.pairs).length === total) {
+    showToast('✨ 모두 짝지었어요!');
+  }
+}
+
+// ══ NAV ══
+function prevPart() {
+  if (currentPart > 1) { currentPart--; renderQuiz(); }
+}
+function nextPart() {
+  if (currentPart < 4) { currentPart++; renderQuiz(); }
+}
+
+// ══ SUBMIT ══
+function submitQuiz() {
+  let score = 0;
+  const wrong = [];
+
+  quizData.forEach(q => {
+    if (q.type === 'matching') {
+      const paired = matchingState.pairs[q.id]; // rightId (which is the hint's original qId)
+      const correct = paired === q.id; // correct if paired with itself (same qId)
+      if (correct) score += 5;
+      else wrong.push(q);
+    } else {
+      const ans = (userAnswers[q.id] || '').toLowerCase().trim();
+      const correct = q.word.toLowerCase().trim();
+      if (ans === correct) score += 5;
+      else wrong.push(q);
+    }
+  });
+
+  wrong.forEach(q => saveWrong(q));
+  saveScore(score);
+  updateStreak();
+
+  lastScore = score;
+  lastWrong = wrong;
+  renderResult(score, wrong);
+  showScreen('resultScreen');
+  document.getElementById('resultScreen').scrollTop = 0;
+}
+
+// ══ RESULT ══
+function renderResult(score, wrong) {
+  let emoji = '💪', grade = '다시 도전해봐요!';
+  if (score >= 90) { emoji = '🏆'; grade = '완벽해요! 대단해요!'; }
+  else if (score >= 70) { emoji = '🌟'; grade = '잘했어요! 훌륭해요!'; }
+  else if (score >= 50) { emoji = '😊'; grade = '조금 더 힘내봐요!'; }
+
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultGrade').textContent = grade;
+  document.getElementById('resultScore').textContent = score;
+
+  let html = '';
+  if (wrong.length === 0) {
+    html = `<div style="text-align:center;padding:20px;color:var(--accent3);font-family:'Fredoka One';font-size:18px">🎉 모두 맞혔어요!</div>`;
+  } else {
+    html = `<div><div class="result-section-title">❌ 틀린 문제 (${wrong.length}개)</div>`;
+    wrong.forEach(q => {
+      html += `<div class="wrong-item">
+        <div class="wrong-emoji">📌</div>
+        <div style="flex:1">
+          <div class="wrong-word">${q.word}</div>
+          <div class="wrong-hint">${q.hint}</div>
+        </div>
+        <div class="correct-answer">정답: ${q.word}</div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+  document.getElementById('wrongSection').innerHTML = html;
+}
+
+function shareResult() {
+  const wrongWords = lastWrong.map(q => `• ${q.word} (${q.hint})`).join('\n');
+  const text = `📚 영단어 퍼즐 마스터 결과\n`
+    + `점수: ${lastScore} / 100점\n`
+    + `날짜: ${new Date().toLocaleDateString('ko-KR')}\n`
+    + (lastWrong.length ? `\n❌ 복습할 단어:\n${wrongWords}` : '\n🎉 모두 맞혔어요!');
+
+  if (navigator.share) {
+    navigator.share({ title: '영단어 퀴즈 결과', text });
+  } else {
+    navigator.clipboard?.writeText(text).then(() => showToast('📋 클립보드에 복사됐어요!'));
+  }
+}
+
+function goHome() {
+  showScreen('homeScreen');
+  updateHome();
+}
+
+// ══ WRONG NOTES ══
+function renderWrongNotes() {
+  const wrongs = getWrongs();
+  const body = document.getElementById('wrongBody');
+  if (!wrongs.length) {
+    body.innerHTML = `<div class="empty-state"><span class="emoji">🎉</span>틀린 단어가 없어요!<br>퀴즈를 풀면 여기에 나타나요.</div>`;
+    return;
+  }
+  let html = wrongs.map(q => `
+    <div class="wrong-card">
+      <div>
+        <div class="wrong-card-word">${q.word}</div>
+        <div class="wrong-card-hint">${q.hint}</div>
+      </div>
+      <div class="wrong-card-ans">정답: ${q.word}</div>
+    </div>
+  `).join('');
+  html += `<button class="clear-btn" onclick="clearWrongs()">🗑️ 오답노트 비우기</button>`;
+  body.innerHTML = html;
+}
+
+function clearWrongs() {
+  if (confirm('오답노트를 모두 삭제할까요?')) {
+    localStorage.removeItem('wrong_notes');
+    renderWrongNotes();
+    showToast('🗑️ 삭제되었습니다');
+  }
+}
+
+// ══ STATS ══
+function renderStats() {
+  const h = getHistory();
+  const body = document.getElementById('statsBody');
+
+  if (!h.length) {
+    body.innerHTML = `<div class="empty-state"><span class="emoji">📊</span>아직 기록이 없어요!<br>퀴즈를 풀어보세요.</div>`;
+    return;
+  }
+
+  const avg = Math.round(h.reduce((a, b) => a + b.score, 0) / h.length);
+  const best = Math.max(...h.map(x => x.score));
+  const streak = getStreak();
+
+  const recent = h.slice(-7);
+  const maxScore = Math.max(...recent.map(x => x.score), 1);
+  const bars = recent.map((x, i) => {
+    const pct = Math.round(x.score / maxScore * 100);
+    const d = new Date(x.date);
+    const label = `${d.getMonth()+1}/${d.getDate()}`;
+    return `<div class="chart-bar-wrap">
+      <div class="chart-score">${x.score}</div>
+      <div class="chart-bar" style="height:${pct}px"></div>
+      <div class="chart-label">${label}</div>
+    </div>`;
+  }).join('');
+
+  const historyItems = [...h].reverse().slice(0, 10).map(x => {
+    const d = new Date(x.date);
+    const dateStr = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+    const color = x.score >= 90 ? 'var(--accent3)' : x.score >= 70 ? 'var(--accent2)' : x.score >= 50 ? 'var(--accent4)' : 'var(--accent1)';
+    return `<div class="history-item">
+      <div class="history-date">${dateStr}</div>
+      <div class="history-score" style="color:${color}">${x.score}점</div>
+    </div>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="stats-card">
+      <div class="stats-card-title">전체 통계</div>
+      <div class="big-stats">
+        <div class="big-stat"><div class="big-stat-num" style="color:var(--accent4)">${h.length}</div><div class="big-stat-label">총 횟수</div></div>
+        <div class="big-stat"><div class="big-stat-num" style="color:var(--accent2)">${avg}</div><div class="big-stat-label">평균 점수</div></div>
+        <div class="big-stat"><div class="big-stat-num" style="color:var(--accent3)">${best}</div><div class="big-stat-label">최고 점수</div></div>
+      </div>
+    </div>
+    <div class="stats-card">
+      <div class="stats-card-title">최근 7회 점수</div>
+      <div class="chart-bars">${bars}</div>
+    </div>
+    <div class="stats-card">
+      <div class="stats-card-title">최근 기록</div>
+      ${historyItems}
+    </div>
+  `;
+}
+
+// ══ SETTINGS ══
+function clearAllData() {
+  if (confirm('모든 기록을 초기화할까요?\n(API 키는 유지됩니다)')) {
+    localStorage.removeItem('score_history');
+    localStorage.removeItem('wrong_notes');
+    localStorage.removeItem('streak');
+    updateHome();
+    showToast('✅ 초기화되었습니다');
+  }
+}
+
+// ══ SHARE APP ══
+function shareApp() {
+  const text = '📚 영단어 퍼즐 마스터\nAI가 매일 새로운 영단어 퀴즈를 내줘요!\n자녀와 함께 해보세요 🦉';
+  if (navigator.share) {
+    navigator.share({ title: '영단어 퍼즐 마스터', text, url: location.href });
+  } else {
+    navigator.clipboard?.writeText(location.href).then(() => showToast('🔗 링크가 복사됐어요!'));
+  }
+}
+
+// ══ TOAST ══
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ══ INIT ══
+updateHome();
+</script>
+</body>
+</html>
